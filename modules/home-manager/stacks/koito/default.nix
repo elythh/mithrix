@@ -28,25 +28,34 @@ in {
       }
     ];
 
+    sops.templates."koito/tunetrail-env" = {
+      content = "TUNETRAIL_DEFAULT_PASSWORD=${config.sops.placeholder."tunetrail/admin-password"}";
+    };
+
     services.podman.containers = {
       ${name} = {
-        image = "docker.io/gabehf/koito:latest";
-          dependsOn = [ "pg"];
+        image = "ghcr.io/ebrgr/tunetrail:0.123";
         volumes = [
-          "${storage}/koito/data:/etc/koito"
+          "${storage}/koito/data:/etc/tunetrail"
         ];
-        environmentFile = [config.sops.secrets."koito/env".path];
+        environmentFile = [
+          config.sops.secrets."koito/env".path
+          config.sops.templates."koito/tunetrail-env".path
+        ];
         environment =
           {
-            KOITO_ENABLE_LBZ_RELAY = "true";
-            KOITO_LBZ_RELAY_URL = "https://api.listenbrainz.org/1";
-            KOITO_LBZ_RELAY_TOKEN = "7c52576c-74f4-4726-96b1-a9a169a2f35e";
+            TUNETRAIL_DEFAULT_USERNAME = "admin";
+            TUNETRAIL_SKIP_IMPORT = "true";
+            # Disable metadata enrichment/backfill: on a large migrated library it
+            # hammers MusicBrainz and makes the profile page time out.
+            TUNETRAIL_ENRICHMENT_ENABLED = "false";
+            TZ = config.meadow.stacks.defaultTz;
 
             # Ensure the canonical endpoint is used even if a stale value exists in env file.
             KOITO_MUSICBRAINZ_URL = "https://musicbrainz.org";
             KOITO_FETCH_IMAGES_DURING_IMPORT = "true";
 
-            KOITO_LOG_LEVEL="debug";
+            KOITO_LOG_LEVEL = "debug";
           }
           // lib.optionalAttrs (builtins.hasAttr "lastfm/api_key" config.sops.secrets) {
             KOITO_LASTFM_API_KEY_FILE = config.sops.secrets."lastfm/api_key".path;
@@ -59,29 +68,21 @@ in {
         stack = name;
         homepage = {
           category = "Media";
-          name = "Koito";
+          name = "TuneTrail";
           settings = {
-            description = "ListenBrainz relay and music companion";
+            description = "Self-hosted listening history / scrobbles";
             icon = "navidrome";
           };
-        };
-      };
-      pg = {
-        image = "docker.io/postgres:16";
-        stack = name;
-        volumes = [
-          "${storage}/koito/db:/var/lib/postgresql/data"
-        ];
-        environment = {
-          POSTGRES_DB = "koitodb";
-          POSTGRES_USER= "postgres";
-          POSTGRES_PASSWORD= "secret_password";
         };
       };
       multi-scrobbler = lib.mkIf cfg.multiScrobbler.enable {
         image = "docker.io/foxxmd/multi-scrobbler:latest";
         stack = name;
         dependsOn = [name];
+        # The image runs as uid 65532, but /config is owned by an older container
+        # uid. Run as root (mapped into the rootless podman userns) so it can
+        # always write to the bind mount.
+        user = "0:0";
         volumes = [
           "${storage}/multi-scrobbler/config:/config"
         ];
@@ -92,7 +93,6 @@ in {
           TZ = config.meadow.stacks.defaultTz;
           BASE_URL = "https://scrobbler.${config.meadow.stacks.traefik.domain}";
           SOURCE_LASTFM_REDIRECT_URI = "https://scrobbler.${config.meadow.stacks.traefik.domain}/lastfm/callback";
-          KOITO_URL = "https://koito.${config.meadow.stacks.traefik.domain}";
         };
         homepage = {
           category = "Media";

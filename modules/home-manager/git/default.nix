@@ -41,9 +41,11 @@ in {
   config.programs = lib.mkIf cfg.enable {
     git = {
       enable = true;
-      userEmail = config.meadow.person.email;
-      userName = config.meadow.person.name;
-      extraConfig = {
+      settings = {
+        user = {
+          name = config.meadow.person.name;
+          email = config.meadow.person.email;
+        };
         init.defaultBranch = "main";
         push.autoSetupRemote = true;
         pull.rebase = false;

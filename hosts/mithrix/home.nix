@@ -42,8 +42,8 @@
       monitoring.enable = true;
       # minecraft.enable = true;
       #       palworld.enable = true;
-      valheim.enable = true;
-      valheim-admin.enable = true;
+      # valheim.enable = true;
+      # valheim-admin.enable = true;
       # mc-hardcore.enable = true;
       # copyparty.enable = true;
       silverbullet.enable = true;
@@ -60,14 +60,18 @@
           enable = true;
         };
       };
+      maloja.enable = true;
+      raigeki.enable = true;
+      trek.enable = true;
+      dockdns.enable = true;
       #       twitch.enable = false;
       dice.enable = true;
-      softserve = {
-        enable = true;
-        displayName = "Elyth's Git";
-        sshPublicUrl = "ssh://git.elyth.xyz";
-        initialAdminPublicKeyFile = "${config.home.homeDirectory}/.ssh/id_default.pub";
-      };
+      # softserve = {
+      #   enable = true;
+      #   displayName = "Elyth's Git";
+      #   sshPublicUrl = "ssh://git.elyth.xyz";
+      #   initialAdminPublicKeyFile = "${config.home.homeDirectory}/.ssh/id_default.pub";
+      # };
       traefik = {
           enable = true;
           domain = "elyth.xyz";

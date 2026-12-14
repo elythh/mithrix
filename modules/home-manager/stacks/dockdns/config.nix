@@ -1,6 +1,6 @@
 config: let
   domain = config.meadow.stacks.traefik.domain;
-  ip = config.meadow.facts.ip4Address;
+  tailscaleIp = "100.115.200.18";
 in ''
   interval: 300
   debounceTime: 10
@@ -27,6 +27,7 @@ in ''
     - name: "${domain}"
 
     - name: "*.${domain}"
+      a: ${tailscaleIp}
 
     - name: "vpn.${domain}"
 
